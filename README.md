@@ -1,112 +1,193 @@
 <div align="center">
 
-# codex-provider-sync
+# codex-provider-sync_python
 
-### 切换 provider 后，让 Codex 历史会话重新可见
+### Python backend + Tauri 2 + React UI for Codex provider metadata sync
 
-[![CI](https://github.com/Dailin521/codex-provider-sync/actions/workflows/ci.yml/badge.svg)](https://github.com/Dailin521/codex-provider-sync/actions/workflows/ci.yml)
-[![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](https://github.com/Dailin521/codex-provider-sync)
+[![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](https://github.com/bitezhang330/codex-provider-sync_python)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![Tauri](https://img.shields.io/badge/Tauri-2.x-24c8db.svg)](https://tauri.app/)
 [![Node](https://img.shields.io/badge/node-24%2B-brightgreen.svg)](https://nodejs.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[English](README_EN.md) | 中文
+中文 | [English](README_EN.md)
 
 </div>
 
-## 解决什么问题
+## 这个 fork 做了什么
 
-Codex 切换 `model_provider` 后，旧会话可能在 Desktop 或 `/resume` 里不可见。原因通常不是会话文件丢了，而是 rollout 文件、SQLite 线程表、项目路径缓存里的 provider / 可见性 metadata 不一致。
+这是 `Dailin521/codex-provider-sync` 的 Python/Tauri 重构分支。
 
-本工具同步这些位置：
+目标不变：切换 Codex `model_provider` 后，让旧历史会话在 Codex Desktop 或 `/resume` 里重新可见。
 
-- `~/.codex/sessions`
-- `~/.codex/archived_sessions`
-- `~/.codex/state_5.sqlite`
-- `.codex-global-state.json` 中的项目根路径缓存
+当前分支新增：
 
-## 快速使用
+- `python/`：Python 后端，负责 `status`、`sync`、`switch`、`restore`、`prune-backups`。
+- `frontend/`：React + Vite 桌面 UI。
+- `src-tauri/`：Tauri 2 / Rust 桌面壳，负责调用 Python sidecar 和 Windows 打包。
+- `scripts/publish-tauri-windows.ps1`：Windows 发布脚本，生成 NSIS 安装包和便携版 exe。
 
-Windows 用户优先下载 Release 里的 `CodexProviderSync.exe`：
+同时保留旧实现：
 
-1. 打开 `CodexProviderSync.exe`
-2. 点击 `Refresh`
-3. 选择目标 Provider
-4. 点击 `Execute`
+- `src/`：原 Node CLI。
+- `desktop/`：原 WinForms GUI。
 
-macOS 等环境使用 CLI：
+## 解决的问题
+
+Codex 切换 provider 后，旧会话可能没有丢，但相关 metadata 没对齐：
+
+- rollout 文件：`~/.codex/sessions`、`~/.codex/archived_sessions`
+- SQLite：`~/.codex/state_5.sqlite`
+- 部分项目可见性缓存
+
+本工具会同步这些 metadata，让历史会话重新落到当前 provider 下。
+
+## Windows 桌面端
+
+开发运行：
+
+```powershell
+npm install
+npm run tauri:dev
+```
+
+打包发布：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ./scripts/publish-tauri-windows.ps1
+```
+
+产物位置：
+
+```text
+artifacts/tauri-windows/
+```
+
+发布脚本会依次执行：
+
+- 安装前端依赖
+- 构建 React UI
+- 用 PyInstaller 打包 Python sidecar
+- 执行 Tauri NSIS 构建
+- 复制便携版 exe 到 `artifacts/tauri-windows`
+
+默认 Python 路径是：
+
+```text
+C:/ProgramData/anaconda3/envs/obj/python.exe
+```
+
+需要换 Python 时：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ./scripts/publish-tauri-windows.ps1 -Python C:/path/to/python.exe
+```
+
+## Python 后端
+
+运行测试：
+
+```powershell
+C:/ProgramData/anaconda3/envs/obj/python.exe -m pytest python/tests -q
+```
+
+直接调用后端 CLI：
+
+```powershell
+$env:PYTHONPATH = "python"
+C:/ProgramData/anaconda3/envs/obj/python.exe -m codex_provider_sync_backend.cli status
+C:/ProgramData/anaconda3/envs/obj/python.exe -m codex_provider_sync_backend.cli sync
+```
+
+常用命令：
 
 ```bash
-npm install -g git+https://github.com/Dailin521/codex-provider-sync.git
+status
+sync
+sync --provider openai
+switch apigather
+restore C:\Users\you\.codex\backups_state\provider-sync\<timestamp>
+prune-backups --keep 5
+```
+
+默认参数已对齐旧实现：
+
+- `sync --keep` 和 `switch --keep` 最小值是 `1`，默认保留 `5` 份备份。
+- `prune-backups --keep` 最小值是 `0`。
+- `restore` 默认恢复 SQLite 和 rollout metadata；UI 默认不恢复 `config.toml`，避免误改当前 provider 配置。
+
+## 旧 Node CLI
+
+旧 CLI 仍保留，可继续使用：
+
+```bash
+npm test
+node ./src/cli.js status
+node ./src/cli.js sync
+node ./src/cli.js switch openai
+```
+
+如果从 fork 安装：
+
+```bash
+npm install -g git+https://github.com/bitezhang330/codex-provider-sync_python.git
 codex-provider sync
 ```
 
-更多 CLI 常用命令：
+## 验证命令
 
-```bash
-codex-provider status
-codex-provider sync
-codex-provider sync --provider openai
-codex-provider switch apigather
-codex-provider restore C:\Users\you\.codex\backups_state\provider-sync\<timestamp>
-codex-provider prune-backups --keep 5
+推荐提交前至少跑：
+
+```powershell
+C:/ProgramData/anaconda3/envs/obj/python.exe -m pytest python/tests -q
+npm test
+npm run tauri:ui:build
+cargo check --manifest-path src-tauri/Cargo.toml
 ```
 
-命令含义：
+完整 Windows 发布验证：
 
-- `status`：只检查当前 provider、rollout、SQLite、项目可见性诊断。
-- `sync`：不切换登录状态，只把历史会话 metadata 同步到当前 provider。
-- `switch <provider-id>`：修改 `config.toml` 根级 `model_provider`，然后执行同步。
-- `restore <backup-dir>`：从备份恢复，支持 `--no-config`、`--no-db`、`--no-sessions`。
-- `prune-backups --keep <n>`：只清理本工具创建的旧备份。
+```powershell
+powershell -ExecutionPolicy Bypass -File ./scripts/publish-tauri-windows.ps1
+```
 
-## 能力边界
+## 安全边界
 
-本工具只修复“历史会话可见性”相关 metadata，不修改会话内容。
+本工具只同步“历史会话可见性”相关 metadata。
 
 - 不处理登录、认证、`auth.json` 或第三方切号工具。
-- 不修改消息历史、会话标题、对话内容。
-- 不修改 `updated_at`，不通过改变历史排序来修复 Desktop 显示。
-- 不把旧会话里的 `encrypted_content` 重新加密到另一个 provider / account。
-- 含 `encrypted_content` 的旧会话跨 provider/account 后，通常只能恢复列表可见性，继续对话或 compact 仍可能报 `invalid_encrypted_content`。
+- 不修改消息历史、会话标题或对话内容。
+- 不把旧会话里的 `encrypted_content` 重新加密到另一个 provider/account。
+- 跨 provider/account 后，含 `encrypted_content` 的旧会话通常只能恢复列表可见性，继续对话或 compact 仍可能报 `invalid_encrypted_content`。
+- 每次 `sync` / `switch` 前都会创建备份，默认保留最近 5 份。
 
-## Codex Desktop 最近 50 条限制
-
-目前 Codex Desktop 的 Recent/项目侧会话列表存在一个上游显示限制：前端首屏只拉取最近 `50` 条会话。
-
-影响：
-
-- CLI `/resume` 能看到的旧会话，Desktop 项目侧可能仍显示“暂无对话”。
-- 旧项目会话如果排在全局最近 50 条之后，Desktop 首屏可能不会展示。
-- `codex-provider-sync status` / GUI Refresh 会显示 `first page 0/50`、`ranks 64-77` 这类诊断，帮助判断是不是这个问题。
-
-本工具不会通过修改 `updated_at` 或文件时间把旧会话强行挤进前 50。这个问题应由 Codex Desktop 上游改成按项目分页加载，或提高/开放首屏加载数量。
-
-## 安全与排障
-
-每次 `sync` / `switch` 前都会备份到：
+备份位置：
 
 ```text
 ~/.codex/backups_state/provider-sync/<timestamp>
 ```
 
-注意：
+## 常见问题
 
-- 如果 `state_5.sqlite` 被占用，关闭 Codex / Codex App / app-server 后重试。
-- 如果 `state_5.sqlite` 损坏，工具会提示 malformed/unreadable 并停止同步。
-- 如果活跃会话锁住 rollout 文件，工具会跳过该文件并继续处理其它历史会话。
-- 如果 EXE 双击无反应，先确认已解压，再查看 `%AppData%\codex-provider-sync\startup-error.log`，或在 PowerShell 里运行 `./CodexProviderSync.exe`。
+如果提示 `state_5.sqlite is currently in use`：
 
-GUI 说明见 [README_GUI_ZH.md](README_GUI_ZH.md)。AI / Agent 说明见 [AGENTS.md](AGENTS.md)。
+- 关闭 Codex、Codex App、app-server 后重试。
 
-## 开发
+如果有 rollout 文件被占用：
 
-```bash
-git clone https://github.com/Dailin521/codex-provider-sync.git
-cd codex-provider-sync
-npm test
-dotnet test desktop/CodexProviderSync.Core.Tests/CodexProviderSync.Core.Tests.csproj
-pwsh ./scripts/publish-gui.ps1
-```
+- 工具会跳过被占用文件并继续处理其它历史会话。
+- 当前会话结束后可再跑一次 `sync`。
+
+如果 Desktop 仍看不到某些项目会话：
+
+- Codex Desktop 首屏最近会话可能只加载前 50 条。
+- 本工具不会修改 `updated_at` 或文件时间来强行改变排序。
+
+## 相关文档
+
+- GUI 说明：[README_GUI_ZH.md](README_GUI_ZH.md)
+- 原英文说明：[README_EN.md](README_EN.md)
+- Agent 操作说明：[AGENTS.md](AGENTS.md)
 
 ## License
 

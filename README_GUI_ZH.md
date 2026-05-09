@@ -2,7 +2,7 @@
 
 ## 适用场景
 
-这是 Windows 用户可用的图形界面版本。当前仓库保留 WinForms GUI，同时新增 `Tauri 2 + React + Python sidecar` 桌面端。
+这是 Windows 用户可用的图形界面版本。当前 fork 主推 `Tauri 2 + React + Python sidecar` 桌面端，同时保留旧 WinForms GUI 作为兼容实现。
 
 如果你不想装 Node、不想打开 PowerShell，也不想记命令，直接下载发布页里的 `CodexProviderSync.exe` 双击运行即可。
 
@@ -28,6 +28,18 @@ powershell -ExecutionPolicy Bypass -File ./scripts/publish-tauri-windows.ps1
 ```
 
 发布脚本会生成 NSIS 安装包，并复制便携版 exe 到 `artifacts/tauri-windows`。
+
+默认 Python 路径：
+
+```text
+C:/ProgramData/anaconda3/envs/obj/python.exe
+```
+
+如需自定义：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ./scripts/publish-tauri-windows.ps1 -Python C:/path/to/python.exe
+```
 
 ## 它能做什么
 

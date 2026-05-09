@@ -1,0 +1,20 @@
+# Keep GitHub Languages focused on the active Python + Tauri + React rewrite.
+
+# Generated dependency and schema files should not dominate repository language stats.
+package-lock.json linguist-generated
+src-tauri/Cargo.lock linguist-generated
+src-tauri/gen/** linguist-generated
+
+# Binary placeholders and build/runtime sidecars are not source code.
+src-tauri/binaries/** linguist-vendored
+src-tauri/icons/** linguist-vendored
+
+# Legacy implementations are retained for compatibility, but this fork's main path is Python + Tauri + React.
+src/** linguist-vendored
+test/** linguist-vendored
+desktop/** linguist-vendored
+
+# Documentation and planning files are not part of language composition.
+README* linguist-documentation
+docs/** linguist-documentation
+AGENTS.md linguist-documentation

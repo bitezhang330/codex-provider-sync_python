@@ -1,17 +1,34 @@
 <div align="center">
 
-# codex-provider-sync
+# codex-provider-sync_python
 
-### 切换 provider 后，让 Codex 历史会话重新可见
+### Python 后端 + Tauri 2 + React UI 的 Codex provider metadata 同步工具
 
-[![CI](https://github.com/Dailin521/codex-provider-sync/actions/workflows/ci.yml/badge.svg)](https://github.com/Dailin521/codex-provider-sync/actions/workflows/ci.yml)
-[![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](https://github.com/Dailin521/codex-provider-sync)
+[![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](https://github.com/bitezhang330/codex-provider-sync_python)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![Tauri](https://img.shields.io/badge/Tauri-2.x-24c8db.svg)](https://tauri.app/)
 [![Node](https://img.shields.io/badge/node-24%2B-brightgreen.svg)](https://nodejs.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [English](README_EN.md) | 中文
 
 </div>
+
+## 这个 fork 做了什么
+
+这是 `Dailin521/codex-provider-sync` 的 Python/Tauri 重构分支。
+
+新增：
+
+- `python/`：Python 后端核心。
+- `frontend/`：React + Vite UI。
+- `src-tauri/`：Tauri 2 / Rust 桌面壳。
+- `scripts/publish-tauri-windows.ps1`：Windows NSIS + 便携版打包脚本。
+
+保留：
+
+- `src/`：原 Node CLI。
+- `desktop/`：原 WinForms GUI。
 
 ## 解决什么问题
 
@@ -26,23 +43,35 @@ Codex 切换 `model_provider` 后，旧会话可能在 Desktop 或 `/resume` 里
 
 ## 快速使用
 
-Windows 用户优先下载 Release 里的 `CodexProviderSync.exe`：
+Tauri 桌面端开发运行：
 
-1. 打开 `CodexProviderSync.exe`
-2. 点击 `Refresh`
-3. 选择目标 Provider
-4. 点击 `Execute`
+```powershell
+npm install
+npm run tauri:dev
+```
+
+Windows 打包：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ./scripts/publish-tauri-windows.ps1
+```
+
+产物会复制到：
+
+```text
+artifacts/tauri-windows/
+```
 
 macOS 等环境使用 CLI：
 
 ```bash
-npm install -g git+https://github.com/Dailin521/codex-provider-sync.git
+npm install -g git+https://github.com/bitezhang330/codex-provider-sync_python.git
 codex-provider sync
 ```
 
 ## 新桌面端架构
 
-仓库正在迁移到 `Python 后端 + Tauri 2/Rust + React UI`：
+当前仓库使用 `Python 后端 + Tauri 2/Rust + React UI`：
 
 - `python/`：新的后端核心，提供 `status`、`sync`、`switch`、`restore`、`prune-backups`。
 - `src-tauri/`：Tauri 2 桌面壳，负责调用 Python sidecar 和 Windows 打包。
@@ -57,6 +86,24 @@ powershell -ExecutionPolicy Bypass -File ./scripts/publish-tauri-windows.ps1
 ```
 
 该脚本会构建 React UI、打包 Python sidecar、执行 Tauri NSIS 构建，并把便携版 exe 复制到 `artifacts/tauri-windows`。
+
+默认 Python 路径：
+
+```text
+C:/ProgramData/anaconda3/envs/obj/python.exe
+```
+
+如需自定义：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ./scripts/publish-tauri-windows.ps1 -Python C:/path/to/python.exe
+```
+
+## 默认参数
+
+- `sync --keep` 和 `switch --keep` 最小值是 `1`，默认保留 `5` 份备份。
+- `prune-backups --keep` 最小值是 `0`。
+- `restore` 默认恢复 SQLite 和 rollout metadata；UI 默认不恢复 `config.toml`，避免误改当前 provider 配置。
 
 更多 CLI 常用命令：
 
@@ -119,11 +166,17 @@ GUI 说明见 [README_GUI_ZH.md](README_GUI_ZH.md)。AI / Agent 说明见 [AGENT
 ## 开发
 
 ```bash
-git clone https://github.com/Dailin521/codex-provider-sync.git
+git clone https://github.com/bitezhang330/codex-provider-sync_python.git
 cd codex-provider-sync
+```
+
+推荐验证：
+
+```powershell
+C:/ProgramData/anaconda3/envs/obj/python.exe -m pytest python/tests -q
 npm test
-dotnet test desktop/CodexProviderSync.Core.Tests/CodexProviderSync.Core.Tests.csproj
-pwsh ./scripts/publish-gui.ps1
+npm run tauri:ui:build
+cargo check --manifest-path src-tauri/Cargo.toml
 ```
 
 ## License

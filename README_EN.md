@@ -1,239 +1,193 @@
 <div align="center">
 
-# codex-provider-sync
+# codex-provider-sync_python
 
-### Keep Codex history visible after switching between providers
+### Python backend + Tauri 2 + React UI for Codex provider metadata sync
 
-[![CI](https://github.com/Dailin521/codex-provider-sync/actions/workflows/ci.yml/badge.svg)](https://github.com/Dailin521/codex-provider-sync/actions/workflows/ci.yml)
-[![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](https://github.com/Dailin521/codex-provider-sync)
+[![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](https://github.com/bitezhang330/codex-provider-sync_python)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![Tauri](https://img.shields.io/badge/Tauri-2.x-24c8db.svg)](https://tauri.app/)
 [![Node](https://img.shields.io/badge/node-24%2B-brightgreen.svg)](https://nodejs.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Community](https://img.shields.io/badge/community-LINUX%20DO-2ea043.svg)](https://linux.do/)
 
 English | [中文](README.md)
 
 </div>
 
-## What It Solves
+## What This Fork Does
 
-Codex session visibility can break after you switch `model_provider`.
+This is a Python/Tauri rewrite branch of `Dailin521/codex-provider-sync`.
 
-Typical symptom:
+The goal is unchanged: after switching Codex `model_provider`, make old Codex sessions visible again in Codex Desktop or `/resume`.
 
-- old sessions are visible under one provider
-- then disappear after switching to another provider
-- `codex resume` and Codex App may disagree because session metadata is stored in both rollout files and SQLite
+This fork adds:
 
-`codex-provider-sync` fixes that by updating both:
+- `python/`: Python backend for `status`, `sync`, `switch`, `restore`, and `prune-backups`.
+- `frontend/`: React + Vite desktop UI.
+- `src-tauri/`: Tauri 2 / Rust desktop shell and sidecar bridge.
+- `scripts/publish-tauri-windows.ps1`: Windows packaging script for NSIS and portable EXE output.
 
-- `~/.codex/sessions` and `~/.codex/archived_sessions`
-- `~/.codex/state_5.sqlite`
+Legacy implementations are kept for compatibility:
 
-## GUI For Windows
+- `src/`: original Node CLI.
+- `desktop/`: original WinForms GUI.
 
-If you want a normal Windows app instead of Node/npm, download `CodexProviderSync.exe` from Releases.
+## Problem It Solves
 
-The GUI app:
+After switching providers, Codex sessions may still exist on disk but become invisible because provider metadata is no longer aligned across:
 
-- scans the current `.codex` home
-- shows provider distribution from rollout files and SQLite
-- lets you choose a target provider from detected and saved providers
-- can optionally update root `model_provider` in `config.toml`
-- keeps the latest 5 managed backups by default, with a configurable retention count
-- can manually clean old managed backups from the app
-- can restore from backup without using a terminal
+- rollout files under `~/.codex/sessions` and `~/.codex/archived_sessions`
+- SQLite metadata in `~/.codex/state_5.sqlite`
+- project visibility metadata
 
-For GUI-specific usage notes, see [README_GUI_ZH.md](README_GUI_ZH.md).
+This tool syncs that metadata so old sessions are associated with the current provider again.
 
-## Install
+## Windows Desktop App
 
-```bash
-npm install -g git+https://github.com/Dailin521/codex-provider-sync.git
+Development:
+
+```powershell
+npm install
+npm run tauri:dev
 ```
 
-Requirements:
+Windows packaging:
 
-- Node.js `24+`
-- standard `~/.codex` layout
-- Windows is the primary tested target for now
-
-For end users, the GUI EXE is the recommended path. The npm CLI remains available for power users and automation.
-
-## Quick Start
-
-GUI:
-
-- download `CodexProviderSync.exe` from Releases
-- open it and click `Refresh`
-- choose the target provider
-- click `Execute`
-
-If you already switched auth/provider using your usual method:
-
-```bash
-codex-provider sync
+```powershell
+powershell -ExecutionPolicy Bypass -File ./scripts/publish-tauri-windows.ps1
 ```
 
-If you want to change the root `model_provider` and sync history in one step:
-
-```bash
-codex-provider switch openai
-codex-provider switch apigather
-```
-
-If you want a different automatic backup retention count for one run:
-
-```bash
-codex-provider sync --keep 5
-codex-provider switch apigather --keep 10
-```
-
-Check current state first:
-
-```bash
-codex-provider status
-```
-
-Install a Windows double-click launcher (placed on your Desktop by default):
-
-```bash
-codex-provider install-windows-launcher
-```
-
-Rollback from a backup:
-
-```bash
-codex-provider restore C:\Users\you\.codex\backups_state\provider-sync\<timestamp>
-```
-
-Clean old managed backups manually:
-
-```bash
-codex-provider prune-backups --keep 5
-```
-
-## AI Quick Run
-
-If you want an AI assistant to handle this in one shot, copy this prompt:
+Artifacts are copied to:
 
 ```text
-Help me fix Codex session visibility with codex-provider-sync.
-
-Steps:
-1. Run `codex-provider status`.
-2. If my current provider is already correct, run `codex-provider sync`.
-3. If I explicitly want to switch provider, run `codex-provider switch <provider-id>` instead.
-4. If `state_5.sqlite` is currently in use, tell me to close Codex / Codex App / app-server and retry.
-5. If sync skips locked rollout files, tell me which files were skipped and remind me to rerun `codex-provider sync` later.
-6. Summarize the final provider counts in rollout files and SQLite.
+artifacts/tauri-windows/
 ```
 
-If the user prefers the GUI, the AI can instead guide these steps:
+The publish script:
 
-1. Open `CodexProviderSync.exe`
-2. Confirm the `.codex` path
-3. Click `Refresh`
-4. Pick the target provider from the list
-5. Enable the config checkbox only if root `model_provider` should also change
-6. Click `Execute`
-7. Read the log panel for backup path, updated rollout files, SQLite rows, and skipped locked files
+- installs frontend dependencies
+- builds the React UI
+- packages the Python backend sidecar with PyInstaller
+- runs the Tauri NSIS build
+- copies the portable EXE to `artifacts/tauri-windows`
 
-Quick mapping:
+Default Python path:
 
-- inspect only: `codex-provider status`
-- fix visibility under current provider: `codex-provider sync`
-- switch provider and sync: `codex-provider switch openai`
-- install a desktop double-click launcher: `codex-provider install-windows-launcher`
-- roll back a mistake: `codex-provider restore <backup-dir>`
+```text
+C:/ProgramData/anaconda3/envs/obj/python.exe
+```
 
-## Commands
+Override it with:
 
-- `codex-provider status`
-  - shows current provider and provider distribution in rollout files and SQLite
-- `codex-provider sync`
-  - syncs history to the current provider
-  - `--provider <id>` overrides the target provider
-  - if root `model_provider` is missing, it falls back to `openai`
-- `codex-provider switch <provider-id>`
-  - updates root `model_provider` in `config.toml`
-  - immediately runs a sync
-  - `--keep <n>` overrides how many managed backups are retained after the run
-- `codex-provider prune-backups`
-  - manually removes older managed backups and keeps the newest `n`
-- `codex-provider restore <backup-dir>`
-  - restores a previous backup
-  - use `--no-config`, `--no-db`, or `--no-sessions` to skip a restore target
-- `codex-provider install-windows-launcher`
-  - creates two files on the Desktop by default
-  - `Codex Provider Sync.vbs`: hidden double-click launcher with a result popup
-  - `Codex Provider Sync.cmd`: visible console version for troubleshooting
-  - use `--dir <path>` to choose another install directory
-  - use `--codex-home <path>` to bake a fixed `CODEX_HOME` into the launcher
+```powershell
+powershell -ExecutionPolicy Bypass -File ./scripts/publish-tauri-windows.ps1 -Python C:/path/to/python.exe
+```
+
+## Python Backend
+
+Run tests:
+
+```powershell
+C:/ProgramData/anaconda3/envs/obj/python.exe -m pytest python/tests -q
+```
+
+Call the backend CLI directly:
+
+```powershell
+$env:PYTHONPATH = "python"
+C:/ProgramData/anaconda3/envs/obj/python.exe -m codex_provider_sync_backend.cli status
+C:/ProgramData/anaconda3/envs/obj/python.exe -m codex_provider_sync_backend.cli sync
+```
+
+Common commands:
 
 ```bash
-codex-provider status
-codex-provider sync
-codex-provider sync --keep 5
-codex-provider sync --provider openai
-codex-provider switch openai
-codex-provider switch apigather
-codex-provider prune-backups --keep 5
-codex-provider install-windows-launcher
-codex-provider install-windows-launcher --dir D:\Tools
-codex-provider install-windows-launcher --codex-home C:\Users\you\.codex
-codex-provider restore C:\Users\you\.codex\backups_state\provider-sync\20260319T042708906Z
-codex-provider status --codex-home C:\Users\you\.codex
-codex-provider sync --codex-home C:\Users\you\.codex
-codex-provider switch apigather --codex-home C:\Users\you\.codex
-codex-provider restore C:\Users\you\.codex\backups_state\provider-sync\20260319T042708906Z
+status
+sync
+sync --provider openai
+switch apigather
+restore C:\Users\you\.codex\backups_state\provider-sync\<timestamp>
+prune-backups --keep 5
 ```
 
-## Safety
+Defaults match the original implementation:
 
-Before each sync, the tool creates a backup under:
+- `sync --keep` and `switch --keep` require at least `1`; default retention is `5`.
+- `prune-backups --keep` allows `0`.
+- `restore` restores SQLite and rollout metadata by default; the UI does not restore `config.toml` by default to avoid changing the current provider config unexpectedly.
+
+## Legacy Node CLI
+
+The original CLI is still available:
+
+```bash
+npm test
+node ./src/cli.js status
+node ./src/cli.js sync
+node ./src/cli.js switch openai
+```
+
+Install from this fork:
+
+```bash
+npm install -g git+https://github.com/bitezhang330/codex-provider-sync_python.git
+codex-provider sync
+```
+
+## Verification
+
+Recommended checks before committing:
+
+```powershell
+C:/ProgramData/anaconda3/envs/obj/python.exe -m pytest python/tests -q
+npm test
+npm run tauri:ui:build
+cargo check --manifest-path src-tauri/Cargo.toml
+```
+
+Full Windows packaging check:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ./scripts/publish-tauri-windows.ps1
+```
+
+## Safety Boundaries
+
+This tool only syncs metadata related to Codex session visibility.
+
+- It does not manage login, authentication, `auth.json`, or third-party provider switchers.
+- It does not rewrite message history, titles, or conversation content.
+- It cannot re-encrypt old `encrypted_content` for another provider/account.
+- Across providers/accounts, encrypted sessions may become visible again, but continuing or compacting them can still fail with `invalid_encrypted_content`.
+- Each `sync` / `switch` creates a backup first and keeps the latest 5 managed backups by default.
+
+Backup path:
 
 ```text
 ~/.codex/backups_state/provider-sync/<timestamp>
 ```
 
-It also uses:
+## Troubleshooting
 
-```text
-~/.codex/tmp/provider-sync.lock
-```
+If `state_5.sqlite is currently in use`:
 
-- It does not replace official `codex`.
-- It does not manage `auth.json` or third-party login tools.
-- It does not rewrite message history, titles, cwd, or timestamps.
-- It keeps the newest 5 managed backups by default; GUI retention settings or CLI `--keep <n>` can override that.
-- Manual cleanup and auto-prune only touch backups created by this tool inside `backups_state/provider-sync`.
-- `Codex Provider Sync.vbs` assumes the `codex-provider` command is already available.
-- If `state_5.sqlite` is in use, close Codex / Codex App / app-server and retry.
-- If `state_5.sqlite` is malformed, the tool reports it as malformed/unreadable and blocks sync; back up, repair, or remove the damaged database before retrying.
-- If a live session keeps one rollout file open, `sync` skips that file and reports it. Rerun later.
-- If history contains `encrypted_content`, switching across providers/accounts may restore visibility only; continuing or compacting those sessions can still fail with `invalid_encrypted_content` because this tool cannot re-encrypt Codex history.
+- Close Codex, Codex App, and app-server, then retry.
 
-## EXE double-click troubleshooting
+If rollout files are locked:
 
-1. Fully extract the release archive before running `CodexProviderSync.exe`.
-2. If no window appears, open PowerShell in the EXE directory and run `./CodexProviderSync.exe`.
-3. Check Windows SmartScreen, Defender, or third-party antivirus blocks.
-4. Check `%AppData%\codex-provider-sync\startup-error.log`; startup exceptions are written there.
+- The tool skips locked files and continues with other historical sessions.
+- Run `sync` again after the active session ends.
 
-## For AI Agents
+If Codex Desktop still does not show some project sessions:
 
-For a fuller machine-oriented version, see [AGENTS.md](AGENTS.md).
+- Codex Desktop may only load the first 50 recent sessions on the initial page.
+- This tool does not modify `updated_at` or file times to force old sessions into that list.
 
-## Development
+## Related Docs
 
-```bash
-git clone https://github.com/Dailin521/codex-provider-sync.git
-cd codex-provider-sync
-npm test
-dotnet test desktop/CodexProviderSync.Core.Tests/CodexProviderSync.Core.Tests.csproj
-pwsh ./scripts/publish-gui.ps1
-node ./src/cli.js status --codex-home C:\path\to\.codex
-```
+- Chinese README: [README.md](README.md)
+- GUI notes: [README_GUI_ZH.md](README_GUI_ZH.md)
+- Agent guide: [AGENTS.md](AGENTS.md)
 
 ## License
 
