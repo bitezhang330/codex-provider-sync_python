@@ -40,6 +40,24 @@ npm install -g git+https://github.com/Dailin521/codex-provider-sync.git
 codex-provider sync
 ```
 
+## 新桌面端架构
+
+仓库正在迁移到 `Python 后端 + Tauri 2/Rust + React UI`：
+
+- `python/`：新的后端核心，提供 `status`、`sync`、`switch`、`restore`、`prune-backups`。
+- `src-tauri/`：Tauri 2 桌面壳，负责调用 Python sidecar 和 Windows 打包。
+- `frontend/`：React 桌面 UI。
+- `src/`：现有 Node CLI，迁移期间继续保留。
+- `desktop/`：现有 WinForms GUI，迁移期间继续保留。
+
+Windows 打包：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ./scripts/publish-tauri-windows.ps1
+```
+
+该脚本会构建 React UI、打包 Python sidecar、执行 Tauri NSIS 构建，并把便携版 exe 复制到 `artifacts/tauri-windows`。
+
 更多 CLI 常用命令：
 
 ```bash

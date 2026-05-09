@@ -1,0 +1,17 @@
+[package]
+name = "codex-provider-sync"
+version = "0.2.5"
+description = "Codex Provider Sync desktop shell"
+authors = ["Dailin521"]
+license = "MIT"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2.5.6", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2.10.3", features = [] }
+tauri-plugin-shell = "2.3.5"
+thiserror = "2"

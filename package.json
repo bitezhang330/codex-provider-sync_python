@@ -8,13 +8,21 @@
     "README_EN.md",
     "README_ZH.md",
     "AGENTS.md",
-    "src"
+    "src",
+    "python",
+    "frontend",
+    "src-tauri"
   ],
   "bin": {
     "codex-provider": "./src/cli.js"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "python:test": "C:/ProgramData/anaconda3/envs/obj/python.exe -m pytest python/tests -q",
+    "tauri:ui:dev": "vite --config frontend/vite.config.ts",
+    "tauri:ui:build": "vite build --config frontend/vite.config.ts",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
   },
   "engines": {
     "node": ">=24.0.0"
@@ -25,5 +33,19 @@
     "sessions",
     "provider"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@tauri-apps/api": "2.10.1",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.10.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
 }
